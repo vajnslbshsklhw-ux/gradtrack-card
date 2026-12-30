@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة GradTrack — بطاقة الفريق التفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #0b0f19;
+      --card-bg: rgba(17, 24, 39, 0.82);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --member-bg: rgba(30, 41, 59, 0.72);
+      --member-border: rgba(255, 255, 255, 0.08);
+      --shadow-card: 0 25px 60px -15px rgba(0, 0, 0, 0.65);
+
+      /* Accent defaults (Indigo) */
+      --accent: #6366f1;
+      --accent-2: #3b82f6;
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --qr-fg: #312e81;
+    }
+
+    body.theme-light {
+      --bg-page: #f1f5f9;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --member-bg: #f8fafc;
+      --member-border: #e2e8f0;
+      --shadow-card: 0 20px 50px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    body.accent-indigo {
+      --accent: #6366f1;
+      --accent-2: #3b82f6;
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --qr-fg: #1e1b4b;
+    }
+
+    body.accent-emerald {
+      --accent: #10b981;
+      --accent-2: #14b8a6;
+      --accent-glow: rgba(16, 185, 129, 0.38);
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --qr-fg: #064e3b;
+    }
+
+    body.accent-amber {
+      --accent: #f59e0b;
+      --accent-2: #ea580c;
+      --accent-glow: rgba(245, 158, 11, 0.38);
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --qr-fg: #451a03;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 48px;
+      transition: background 0.35s ease, color 0.35s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Glow Blobs */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-glow::before,
+    .bg-glow::after {
+      content: '';
+      position: absolute;
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.25;
+      transition: background 0.4s ease;
+    }
+    .bg-glow::before {
+      top: -120px;
+      right: -100px;
+      background: var(--accent);
+    }
+    .bg-glow::after {
+      bottom: -140px;
+      left: -100px;
+      background: var(--accent-2);
+    }
+    body.theme-light .bg-glow::before,
+    body.theme-light .bg-glow::after {
+      opacity: 0.12;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Capture Card */
+    #capture-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 36px 32px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    #capture-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    /* Header */
+    .card-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-glow);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .brand-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .card-title {
+      font-size: 2.15rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+
+    .card-subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* Main Grid: QR + Team */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+      #capture-card {
+        padding: 28px 18px;
+      }
+      .card-title {
+        font-size: 1.7rem;
+      }
+    }
+
+    /* QR Box */
+    .qr-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 22px 18px;
+      border-radius: 22px;
+      background: var(--member-bg);
+      border: 1px solid var(--member-border);
+    }
+
+    .qr-frame {
+      position: relative;
+      padding: 16px;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Corner Scanner Brackets */
+    .qr-frame .corner {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-color: var(--accent);
+      border-style: solid;
+      border-width: 0;
+      pointer-events: none;
+      transition: border-color 0.3s ease;
+    }
+    .corner.tl { top: -6px; left: -6px; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 10px; }
+    .corner.tr { top: -6px; right: -6px; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 10px; }
+    .corner.bl { bottom: -6px; left: -6px; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 10px; }
+    .corner.br { bottom: -6px; right: -6px; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 10px; }
+
+    #qrcode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 196px;
+      height: 196px;
+    }
+
+    #qrcode img,
+    #qrcode canvas {
+      display: block;
+      border-radius: 6px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .qr-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 42px;
+      height: 42px;
+      background: #ffffff;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+      border: 2.5px solid var(--accent);
+      pointer-events: none;
+      transition: color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .qr-caption {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    .qr-url {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      direction: ltr;
+      text-align: center;
+      word-break: break-all;
+      background: rgba(148, 163, 184, 0.12);
+      padding: 5px 10px;
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    /* Team Section */
+    .team-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .team-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .team-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .team-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      perspective: 1000px;
+    }
+
+    @media (max-width: 520px) {
+      .team-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Interactive Member Card */
+    .member-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding: 13px 14px;
+      background: var(--member-bg);
+      border: 1px solid var(--member-border);
+      border-radius: 16px;
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform, box-shadow, opacity;
+      transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.25s ease,
+        border-color 0.25s ease,
+        opacity 0.3s ease,
+        background 0.25s ease;
+      opacity: 0;
+      animation: staggerIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes staggerIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Shimmer Sweep */
+    .member-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.16) 50%,
+        transparent 100%
+      );
+      transform: skewX(-20deg);
+      pointer-events: none;
+      transition: left 0.65s ease;
+    }
+
+    body.theme-light .member-card::after {
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(99, 102, 241, 0.12) 50%,
+        transparent 100%
+      );
+    }
+
+    .member-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 12px 28px -8px var(--accent-glow);
+      z-index: 2;
+    }
+
+    .member-card:hover::after {
+      left: 140%;
+    }
+
+    .member-card:hover .member-num {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    /* Spotlight States */
+    .team-grid.has-selection .member-card:not(.is-selected) {
+      opacity: 0.42;
+      filter: saturate(0.7);
+    }
+
+    .member-card.is-selected {
+      opacity: 1 !important;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent), 0 16px 34px -10px var(--accent-glow);
+      z-index: 3;
+    }
+
+    .member-card.is-selected .member-num {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .member-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .member-num {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .member-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .selected-badge {
+      display: none;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      flex-shrink: 0;
+      animation: popIn 0.25s ease;
+    }
+
+    .member-card.is-selected .selected-badge {
+      display: inline-block;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Click-to-reveal Student ID */
+    .member-id-wrap {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.3s ease;
+    }
+
+    .member-card.is-selected .member-id-wrap {
+      max-height: 46px;
+      opacity: 1;
+      margin-top: 8px;
+    }
+
+    .member-id-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid var(--accent-glow);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-right: 41px;
+    }
+
+    body.theme-light .member-id-pill {
+      background: #ffffff;
+    }
+
+    .member-id-num {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+    }
+
+    /* Sparkle particles */
+    .sparkle {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      background: var(--accent);
+      animation: sparkleFly 0.65s ease-out forwards;
+    }
+
+    @keyframes sparkleFly {
+      0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--dx), var(--dy)) scale(0);
+        opacity: 0;
+      }
+    }
+
+    /* Footer inside card */
+    .card-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--member-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Action Toolbar (outside #capture-card) */
+    .toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--member-bg);
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-reset {
+      display: none;
+      border-color: #ef4444;
+      color: #ef4444;
+    }
+
+    .btn-reset.show {
+      display: inline-flex;
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: var(--card-border);
+    }
+
+    @media (max-width: 640px) {
+      .divider { display: none; }
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.active { border-color: var(--text-main); transform: scale(1.12); }
+    .swatch-indigo { background: linear-gradient(135deg, #6366f1, #3b82f6); }
+    .swatch-emerald { background: linear-gradient(135deg, #10b981, #14b8a6); }
+    .swatch-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10000;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Export helper class */
+    .exporting .member-card {
+      opacity: 1 !important;
+      filter: none !important;
+      transform: none !important;
+      animation: none !important;
+    }
+    .exporting .member-card.is-selected {
+      background: var(--member-bg) !important;
+      border-color: var(--member-border) !important;
+      box-shadow: none !important;
+    }
+    .exporting .selected-badge,
+    .exporting .member-id-wrap {
+      display: none !important;
+      max-height: 0 !important;
+      opacity: 0 !important;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      .bg-glow,
+      .toolbar,
+      .toast,
+      .team-hint,
+      .selected-badge,
+      .member-id-wrap {
+        display: none !important;
+      }
+      #capture-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        border-radius: 16px !important;
+        padding: 28px !important;
+      }
+      .member-card {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        opacity: 1 !important;
+        filter: none !important;
+        transform: none !important;
+        animation: none !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="accent-indigo">
+  <div class="bg-glow"></div>
+
+  <div class="wrapper">
+    <!-- Captured Card Area -->
+    <main id="capture-card">
+      <header class="card-header">
+        <div class="brand-pill">
+          <span class="dot"></span>
+          <span>مشروع تخرج — منصة رقمية متكاملة</span>
+        </div>
+        <h1 class="card-title">منصة GradTrack</h1>
+        <p class="card-subtitle">امسح رمز الاستجابة السريعة (QR) للوصول المباشر إلى المنصة</p>
+      </header>
+
+      <div class="content-grid">
+        <!-- QR Code Column -->
+        <section class="qr-section" aria-label="QR Code">
+          <div class="qr-frame">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+            <div id="qrcode"></div>
+            <div class="qr-badge">GT</div>
+          </div>
+          <div class="qr-caption">وجّه كاميرا هاتفك نحو الرمز</div>
+          <div class="qr-url">https://gradtrack-v3-main.vercel.app/</div>
+        </section>
+
+        <!-- Team Members Column -->
+        <section class="team-section" aria-label="فريق العمل">
+          <div class="team-header">
+            <h2 class="team-title">فريق العمل (10 أعضاء)</h2>
+            <span class="team-hint">اضغط على أي اسم لعرض كود الطالب</span>
+          </div>
+          <div class="team-grid" id="team-grid"></div>
+        </section>
+      </div>
+
+      <footer class="card-footer">
+        <span>GradTrack Platform</span>
+        <span>جميع الحقوق محفوظة لفريق العمل © 2026</span>
+      </footer>
+    </main>
+
+    <!-- Action Toolbar (Excluded from Export & Print) -->
+    <nav class="toolbar" aria-label="أدوات التحكم">
+      <div class="toolbar-group">
+        <button class="btn" id="btn-theme-dark" type="button" onclick="setTheme('dark')">ليلي فخم</button>
+        <button class="btn" id="btn-theme-light" type="button" onclick="setTheme('light')">رسمي للطباعة</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-group" aria-label="الألوان">
+        <button class="swatch swatch-indigo active" data-accent="indigo" type="button" title="أزرق نيلي" onclick="setAccent('indigo')"></button>
+        <button class="swatch swatch-emerald" data-accent="emerald" type="button" title="أخضر زمردي" onclick="setAccent('emerald')"></button>
+        <button class="swatch swatch-amber" data-accent="amber" type="button" title="كهرماني ذهبي" onclick="setAccent('amber')"></button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-group">
+        <a class="btn btn-primary" href="https://gradtrack-v3-main.vercel.app/" target="_blank" rel="noopener noreferrer">فتح المنصة</a>
+        <button class="btn" type="button" onclick="copyLink()">نسخ الرابط</button>
+        <button class="btn" type="button" onclick="downloadCard()">تحميل البطاقة (PNG)</button>
+        <button class="btn" type="button" onclick="downloadQR()">تحميل الـ QR فقط</button>
+        <button class="btn" type="button" onclick="window.print()">طباعة</button>
+        <button class="btn btn-reset" id="btn-reset" type="button" onclick="resetSelection()">إلغاء تمييز العضو</button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PLATFORM_URL = "https://gradtrack-v3-main.vercel.app/";
+
+    const TEAM_MEMBERS = [
+      { name: "محمد إبراهيم الدسوقي", id: "2425131115" },
+      { name: "ناهد محمد خضر السيد", id: "232441727" },
+      { name: "محمد نجيب فارس محمد", id: "232441356" },
+      { name: "امل سيد علي عبدالقادر", id: "232440228" },
+      { name: "محمد طاهر فتحى احمد", id: "232441269" },
+      { name: "مروان محمد صابر علي", id: "232441477" },
+      { name: "محمد احمد سعد", id: "232441147" },
+      { name: "يوسف علي محمد", id: "232441956" },
+      { name: "يوسف أحمد السيد البدوي", id: "232441887" },
+      { name: "مارينا فايز مكين", id: "232441114" }
+    ];
+
+    const ACCENT_QR_COLORS = {
+      indigo: "#1e1b4b",
+      emerald: "#064e3b",
+      amber: "#451a03"
+    };
+
+    let currentAccent = "indigo";
+    let selectedIndex = null;
+    let toastTimer = null;
+
+    function showToast(message) {
+      try {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2400);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function generateQRCode() {
+      try {
+        const container = document.getElementById("qrcode");
+        if (!container || typeof QRCode === "undefined") return;
+        container.innerHTML = "";
+        new QRCode(container, {
+          text: PLATFORM_URL,
+          width: 196,
+          height: 196,
+          colorDark: ACCENT_QR_COLORS[currentAccent] || "#1e1b4b",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } catch (e) {
+        console.error("QR Error:", e);
+      }
+    }
+
+    function renderTeam() {
+      try {
+        const grid = document.getElementById("team-grid");
+        if (!grid) return;
+        grid.innerHTML = "";
+
+        TEAM_MEMBERS.forEach((member, idx) => {
+          const card = document.createElement("div");
+          card.className = "member-card";
+          card.style.animationDelay = `${idx * 0.055}s`;
+          card.setAttribute("role", "button");
+          card.setAttribute("tabindex", "0");
+          card.dataset.index = String(idx);
+
+          card.innerHTML = `
+            <div class="member-top">
+              <div class="member-num">${idx + 1}</div>
+              <div class="member-name">${member.name}</div>
+              <span class="selected-badge">مُختار</span>
+            </div>
+            <div class="member-id-wrap">
+              <div class="member-id-pill">
+                <span>كود الطالب:</span>
+                <span class="member-id-num">${member.id}</span>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener("click", (e) => toggleMember(idx, e));
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleMember(idx, e);
+            }
+          });
+
+          // 3D Tilt effect on hover
+          card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+            card.style.transform = `translateY(-4px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+          });
+
+          card.addEventListener("mouseleave", () => {
+            card.style.transform = "";
+          });
+
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        console.error("Render Team Error:", e);
+      }
+    }
+
+    function spawnSparkles(x, y) {
+      try {
+        const count = 10;
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement("span");
+          dot.className = "sparkle";
+          const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.4 - 0.2);
+          const dist = 28 + Math.random() * 34;
+          dot.style.left = `${x}px`;
+          dot.style.top = `${y}px`;
+          dot.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+          dot.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+          document.body.appendChild(dot);
+          setTimeout(() => dot.remove(), 700);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function toggleMember(idx, event) {
+      try {
+        const grid = document.getElementById("team-grid");
+        const resetBtn = document.getElementById("btn-reset");
+        const cards = grid.querySelectorAll(".member-card");
+
+        if (selectedIndex === idx) {
+          resetSelection();
+          return;
+        }
+
+        selectedIndex = idx;
+        grid.classList.add("has-selection");
+        cards.forEach((c, i) => {
+          c.classList.toggle("is-selected", i === idx);
+        });
+        if (resetBtn) resetBtn.classList.add("show");
+
+        if (event && typeof event.clientX === "number" && event.clientX > 0) {
+          spawnSparkles(event.clientX, event.clientY);
+        } else {
+          const rect = cards[idx].getBoundingClientRect();
+          spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetSelection() {
+      try {
+        selectedIndex = null;
+        const grid = document.getElementById("team-grid");
+        const resetBtn = document.getElementById("btn-reset");
+        if (grid) {
+          grid.classList.remove("has-selection");
+          grid.querySelectorAll(".member-card").forEach((c) => {
+            c.classList.remove("is-selected");
+            c.style.transform = "";
+          });
+        }
+        if (resetBtn) resetBtn.classList.remove("show");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function setTheme(theme) {
+      try {
+        if (theme === "light") {
+          document.body.classList.add("theme-light");
+        } else {
+          document.body.classList.remove("theme-light");
+        }
+        showToast(theme === "light" ? "تم التبديل إلى الوضع الرسمي للطباعة" : "تم التبديل إلى الوضع الليلي الفخم");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function setAccent(accent) {
+      try {
+        currentAccent = accent;
+        document.body.classList.remove("accent-indigo", "accent-emerald", "accent-amber");
+        document.body.classList.add(`accent-${accent}`);
+        document.querySelectorAll(".swatch").forEach((sw) => {
+          sw.classList.toggle("active", sw.dataset.accent === accent);
+        });
+        generateQRCode();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function copyLink() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(PLATFORM_URL).then(() => {
+            showToast("تم نسخ الرابط بنجاح!");
+          }).catch(() => fallbackCopy());
+        } else {
+          fallbackCopy();
+        }
+      } catch (e) {
+        fallbackCopy();
+      }
+    }
+
+    function fallbackCopy() {
+      const ta = document.createElement("textarea");
+      ta.value = PLATFORM_URL;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("تم نسخ الرابط بنجاح!");
+    }
+
+    function downloadCard() {
+      try {
+        const card = document.getElementById("capture-card");
+        if (!card || typeof html2canvas === "undefined") {
+          showToast("تعذّر تحميل مكتبة التصوير، حاول مرة أخرى");
+          return;
+        }
+        showToast("جارٍ تجهيز البطاقة بدقة عالية...");
+        document.body.classList.add("exporting");
+
+        setTimeout(() => {
+          html2canvas(card, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: document.body.classList.contains("theme-light") ? "#ffffff" : "#0b0f19"
+          }).then((canvas) => {
+            const link = document.createElement("a");
+            link.download = "GradTrack-Card.png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            document.body.classList.remove("exporting");
+            showToast("تم تحميل البطاقة بنجاح!");
+          }).catch((err) => {
+            console.error(err);
+            document.body.classList.remove("exporting");
+            showToast("حدث خطأ أثناء تحميل البطاقة");
+          });
+        }, 120);
+      } catch (e) {
+        document.body.classList.remove("exporting");
+        console.error(e);
+      }
+    }
+
+    function downloadQR() {
+      try {
+        const container = document.getElementById("qrcode");
+        if (!container) return;
+        const img = container.querySelector("img");
+        const canvas = container.querySelector("canvas");
+        let dataUrl = null;
+        if (img && img.src) {
+          dataUrl = img.src;
+        } else if (canvas) {
+          dataUrl = canvas.toDataURL("image/png");
+        }
+        if (!dataUrl) {
+          showToast("رمز QR غير جاهز بعد");
+          return;
+        }
+        const link = document.createElement("a");
+        link.download = "GradTrack-QR.png";
+        link.href = dataUrl;
+        link.click();
+        showToast("تم تحميل رمز الـ QR فقط!");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        renderTeam();
+        generateQRCode();
+      } catch (e) {
+        console.error("Init Error:", e);
+      }
+    });
+  </script>
+</body>
+</html>
